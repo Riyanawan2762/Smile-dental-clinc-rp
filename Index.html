@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smile Dental Clinic</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #d4fc79, #96e6a1);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      width: 100%;
+      max-width: 950px;
+      background: #fff;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      margin: 20px;
+    }
+    h1 {
+      text-align: center;
+      font-size: 36px;
+      color: #2c3e50;
+      margin-bottom: 15px;
+      font-family: 'Trebuchet MS', sans-serif;
+      text-shadow: 1px 1px 2px #aaa;
+    }
+    h2 {
+      text-align: center;
+      color: #27ae60;
+      margin: 20px 0 10px 0;
+    }
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+    }
+    button {
+      background: #27ae60;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #219150;
+    }
+    .danger {
+      background: #e74c3c !important;
+    }
+    .search-box {
+      margin: 10px 0;
+      display: flex;
+      gap: 10px;
+    }
+    .search-box input {
+      flex: 1;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+      font-size: 14px;
+    }
+    th {
+      background: #27ae60;
+      color: white;
+    }
+    tr:nth-child(even) {
+      background: #f9f9f9;
+    }
+    #loginSection, #adminSection, #formSection, #recordsSection, #allRecordsSection {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>✨ Smile Dental Clinic ✨</h1>
+
+    <!-- Login Section -->
+    <div id="loginSection">
+      <h2>Login</h2>
+      <input type="text" id="loginId" placeholder="Enter Username">
+      <input type="password" id="loginPass" placeholder="Enter Password">
+      <button onclick="login()">Login</button>
+      <p id="loginError" style="color:red; text-align:center;"></p>
+    </div>
+
+    <!-- Admin Section -->
+    <div id="adminSection">
+      <h2>Admin Panel</h2>
+      <input type="text" id="regId" placeholder="Receptionist ID">
+      <input type="password" id="regPass" placeholder="Receptionist Password">
+      <button onclick="register()">Create Receptionist</button>
+      <button onclick="logout()" class="danger">Logout</button>
+      <p id="registerError" style="color:red; text-align:center;"></p>
+
+      <h2>Registered Receptionists</h2>
+      <ul id="receptionistList"></ul>
+    </div>
+
+    <!-- Admin All Records Section -->
+    <div id="allRecordsSection">
+      <h2>All Patients Records (Admin)</h2>
+      <div class="search-box">
+        <input type="text" id="adminSearchInput" placeholder="Search by Name, Phone, or Problem" onkeyup="searchAllRecords()">
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Receptionist</th>
+            <th>Name</th>
+            <th>Age</th>
+            <th>Address</th>
+            <th>Phone</th>
+            <th>Problem</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody id="allRecordTable"></tbody>
+      </table>
+    </div>
+
+    <!-- Receptionist Form Section -->
+    <div id="formSection">
+      <h2>Patient Entry</h2>
+      <input type="text" id="name" placeholder="Patient Name" required>
+      <input type="number" id="age" placeholder="Age (Optional)">
+      <input type="text" id="address" placeholder="Address" required>
+      <input type="text" id="phone" placeholder="Phone Number" required>
+      <input type="text" id="problem" placeholder="Dental Problem" required>
+      <input type="date" id="date" required>
+      <button onclick="addRecord()">Add Patient</button>
+      <button onclick="logout()" class="danger">Logout</button>
+    </div>
+
+    <!-- Receptionist Records Section -->
+    <div id="recordsSection">
+      <h2>My Patients</h2>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search by Name, Phone, or Problem" onkeyup="searchRecords()">
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Age</th>
+            <th>Address</th>
+            <th>Phone</th>
+            <th>Problem</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody id="recordTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = null;
+
+    function login() {
+      let id = document.getElementById("loginId").value;
+      let pass = document.getElementById("loginPass").value;
+
+      // Admin check
+      if (id === "Admin" && pass === "Admin@123") {
+        currentUser = { id: "Admin" };
+        document.getElementById("loginSection").style.display = "none";
+        document.getElementById("adminSection").style.display = "block";
+        document.getElementById("allRecordsSection").style.display = "block";
+        loadReceptionists();
+        loadAllRecords();
+        return;
+      }
+
+      // Receptionist check
+      let users = JSON.parse(localStorage.getItem("users")) || [];
+      let user = users.find(u => u.id === id && u.pass === pass);
+
+      if (!user) {
+        document.getElementById("loginError").innerText = "Invalid Username or Password!";
+        return;
+      }
+
+      currentUser = user;
+      document.getElementById("loginSection").style.display = "none";
+      document.getElementById("formSection").style.display = "block";
+      document.getElementById("recordsSection").style.display = "block";
+      loadRecords();
+    }
+
+    function register() {
+      let id = document.getElementById("regId").value;
+      let pass = document.getElementById("regPass").value;
+
+      if (!id || !pass) {
+        document.getElementById("registerError").innerText = "Fill all fields!";
+        return;
+      }
+
+      let users = JSON.parse(localStorage.getItem("users")) || [];
+      if (users.find(u => u.id === id)) {
+        document.getElementById("registerError").innerText = "ID already exists!";
+        return;
+      }
+
+      users.push({ id, pass });
+      localStorage.setItem("users", JSON.stringify(users));
+
+      alert("Receptionist registered successfully!");
+      document.getElementById("regId").value = "";
+      document.getElementById("regPass").value = "";
+      loadReceptionists();
+    }
+
+    function loadReceptionists() {
+      let users = JSON.parse(localStorage.getItem("users")) || [];
+      let list = document.getElementById("receptionistList");
+      list.innerHTML = "";
+      users.forEach(u => {
+        list.innerHTML += `<li>${u.id}</li>`;
+      });
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById("adminSection").style.display = "none";
+      document.getElementById("formSection").style.display = "none";
+      document.getElementById("recordsSection").style.display = "none";
+      document.getElementById("allRecordsSection").style.display = "none";
+      document.getElementById("loginSection").style.display = "block";
+      document.getElementById("loginId").value = "";
+      document.getElementById("loginPass").value = "";
+    }
+
+    function addRecord() {
+      let name = document.getElementById("name").value;
+      let age = document.getElementById("age").value || "N/A";
+      let address = document.getElementById("address").value;
+      let phone = document.getElementById("phone").value;
+      let problem = document.getElementById("problem").value;
+      let date = document.getElementById("date").value;
+
+      if (!name || !address || !phone || !problem || !date) {
+        alert("Please fill all required fields!");
+        return;
+      }
+
+      let record = { name, age, address, phone, problem, date, user: currentUser.id };
+      let records = JSON.parse(localStorage.getItem("patients")) || [];
+      records.push(record);
+      localStorage.setItem("patients", JSON.stringify(records));
+
+      loadRecords();
+      clearForm();
+    }
+
+    function clearForm() {
+      document.getElementById("name").value = "";
+      document.getElementById("age").value = "";
+      document.getElementById("address").value = "";
+      document.getElementById("phone").value = "";
+      document.getElementById("problem").value = "";
+      document.getElementById("date").value = "";
+    }
+
+    function loadRecords() {
+      let records = JSON.parse(localStorage.getItem("patients")) || [];
+      let table = document.getElementById("recordTable");
+      table.innerHTML = "";
+      records
+        .filter(r => r.user === currentUser.id)
+        .forEach(r => {
+          let row = `<tr>
+            <td>${r.name}</td>
+            <td>${r.age}</td>
+            <td>${r.address}</td>
+            <td>${r.phone}</td>
+            <td>${r.problem}</td>
+            <td>${r.date}</td>
+          </tr>`;
+          table.innerHTML += row;
+        });
+    }
+
+    function searchRecords() {
+      let search = document.getElementById("searchInput").value.toLowerCase();
+      let records = JSON.parse(localStorage.getItem("patients")) || [];
+      let table = document.getElementById("recordTable");
+      table.innerHTML = "";
+      records
+        .filter(r => r.user === currentUser.id)
+        .filter(r =>
+          r.name.toLowerCase().includes(search) ||
+          r.phone.toLowerCase().includes(search) ||
+          r.problem.toLowerCase().includes(search)
+        )
+        .forEach(r => {
+          let row = `<tr>
+            <td>${r.name}</td>
+            <td>${r.age}</td>
+            <td>${r.address}</td>
+            <td>${r.phone}</td>
+            <td>${r.problem}</td>
+            <td>${r.date}</td>
+          </tr>`;
+          table.innerHTML += row;
+        });
+    }
+
+    function loadAllRecords() {
+      let records = JSON.parse(localStorage.getItem("patients")) || [];
+      let table = document.getElementById("allRecordTable");
+      table.innerHTML = "";
+      records.forEach(r => {
+        let row = `<tr>
+          <td>${r.user}</td>
+          <td>${r.name}</td>
+          <td>${r.age}</td>
+          <td>${r.address}</td>
+          <td>${r.phone}</td>
+          <td>${r.problem}</td>
+          <td>${r.date}</td>
+        </tr>`;
+        table.innerHTML += row;
+      });
+    }
+
+    function searchAllRecords() {
+      let search = document.getElementById("adminSearchInput").value.toLowerCase();
+      let records = JSON.parse(localStorage.getItem("patients")) || [];
+      let table = document.getElementById("allRecordTable");
+      table.innerHTML = "";
+      records
+        .filter(r =>
+          r.name.toLowerCase().includes(search) ||
+          r.phone.toLowerCase().includes(search) ||
+          r.problem.toLowerCase().includes(search) ||
+          r.user.toLowerCase().includes(search)
+        )
+        .forEach(r => {
+          let row = `<tr>
+            <td>${r.user}</td>
+            <td>${r.name}</td>
+            <td>${r.age}</td>
+            <td>${r.address}</td>
+            <td>${r.phone}</td>
+            <td>${r.problem}</td>
+            <td>${r.date}</td>
+          </tr>`;
+          table.innerHTML += row;
+        });
+    }
+
+    // Show login section by default
+    document.getElementById("loginSection").style.display = "block";
+  </script>
+</body>
+</html>
